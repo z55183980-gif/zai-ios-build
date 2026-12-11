@@ -233,9 +233,14 @@ jobs:
           printf '%s\n' "$PUBLIC_CERT" > "$RUNNER_TEMP/diagnostics-cert.pem"
           cd "$RUNNER_TEMP"
           files=()
-          for name in native-verify.log native-build.log native-tests.log native-archive.log; do
+          for name in native-verify.log native-build.log native-tests.log native-signing.log native-archive.log; do
             if [ -f "$name" ]; then files+=("$name"); fi
           done
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No diagnostic logs produced yet; skipping diagnostics bundle."
+            rm -f diagnostics-cert.pem
+            exit 0
+          fi
           tar -czf native-diagnostics.tar.gz "${files[@]}"
           openssl smime -encrypt -binary -aes-256-cbc -in native-diagnostics.tar.gz \
             -out native-diagnostics.enc -outform DER diagnostics-cert.pem
